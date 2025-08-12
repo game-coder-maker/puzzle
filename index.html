@@ -12,59 +12,191 @@
       font-family: 'Balsamiq Sans';
       src: url('fonts/BalsamiqSans-Regular.ttf') format('truetype');
     }
-    .chess-board { background: #1e1e1e; border-radius: 16px; box-shadow: 0 0 8px #222; display: grid; grid-template: repeat(8, 1fr)/repeat(8, 1fr); gap: 0; width: 400px; height: 400px; margin: 0 auto; }
-    .square { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+    /* Chess Board */
+    .chess-board {
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      background: #1e1e1e;
+      border-radius: 16px;
+      box-shadow: 0 0 8px #222;
+      gap: 0;
+      width: 400px;
+      height: 400px;
+      max-width: 98vw;
+      max-height: 98vw;
+      position: relative;
+      overflow: hidden;
+    }
+    .square {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      user-select: none;
+      transition: background 0.2s;
+    }
     .light { background: #d1d5db; }
     .dark { background: #4a90e2; }
-    .piece { width: 38px; height: 38px; position: absolute; z-index: 2; cursor: grab; }
+    .piece {
+      width: 38px; height: 38px;
+      position: absolute; z-index: 2;
+      cursor: grab;
+      transition: box-shadow 0.2s, opacity 0.2s;
+      box-shadow: 0 2px 6px #000a;
+      background: transparent;
+      border-radius: 6px;
+    }
     .dragging { opacity: 0.7; }
-    /* Puzzle Editor */
-    .piece-selector { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
-    .piece-list-img { width: 32px; height: 32px; cursor: grab; border: 2px solid #333; background: #181818; border-radius: 8px; }
-    .editor-card { background: #222; border-radius: 16px; box-shadow: 0 0 8px #222; padding: 20px; margin-bottom: 24px; }
-    .editor-label { font-weight: bold; color: #4ade80; margin-bottom: 4px; display: block; }
-    .pgn-input { width: 100%; padding: 6px 10px; background: #1e293b; border-radius: 8px; color: white; border: 1px solid #4ade80; font-family: monospace; margin-bottom: 8px; }
-    .submit-btn { background: linear-gradient(90deg, #4a90e2 0%, #60a5fa 100%); color: #fff; font-size: 1.15rem; font-weight: 700; padding: 12px 30px; border-radius: 10px; border: none; box-shadow: 0 2px 8px #2225; cursor: pointer; transition: background 0.2s, transform 0.2s; outline: none; }
-    .submit-btn:hover { background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%); transform: translateY(-2px) scale(1.04); }
-    .rating-bar-outer { height: 32px; background: #23272f; border-radius: 12px; overflow: hidden; width: 320px; margin: 0 auto; display: flex; align-items: center; box-shadow: 0 2px 8px #2225; }
-    .rating-bar-inner { height: 100%; background: linear-gradient(90deg, #4ade80 10%, #4a90e2 90%); transition: width 0.5s; }
-    .rating-label { font-weight: bold; font-size: 1.2rem; color: #4ade80; margin-right: 10px; }
-    .streak-label, .timer-label { font-size: 1rem; color: #60a5fa; margin: 0 16px; }
-    .solution-btn { background: #4ade80; color: #181818; font-weight: 700; border-radius: 8px; padding: 10px 22px; margin: 8px auto; display: block; transition: background 0.2s; }
-    .solution-btn:hover { background: #22c55e; }
-    .skip-btn { background: #f5a623; color: #181818; font-weight: 700; border-radius: 8px; padding: 10px 22px; margin: 8px auto; display: block; transition: background 0.2s; }
-    .skip-btn:hover { background: #f59e42; }
-    .report-btn { background: #e94e77; color: #fff; font-weight: 700; border-radius: 8px; padding: 10px 22px; margin: 8px auto; display: block; transition: background 0.2s; }
+    /* Piece Selector */
+    .piece-selector {
+      margin: 0 auto;
+      background: #181818;
+      border-radius: 16px;
+      box-shadow: 0 0 8px #222;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 400px;
+      max-width: 98vw;
+      margin-bottom: 18px;
+    }
+    .piece-row {
+      display: flex; justify-content: center; gap: 12px; margin-bottom: 8px;
+    }
+    .piece-list-img {
+      width: 32px; height: 32px;
+      cursor: grab;
+      border: 2px solid #333;
+      background: #222;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px #222a;
+      transition: border 0.2s;
+    }
+    .piece-list-img:active { border: 2px solid #4ade80; }
+    /* Editor Card */
+    .editor-card {
+      background: #222;
+      border-radius: 16px;
+      box-shadow: 0 0 8px #222;
+      padding: 20px;
+      margin-bottom: 24px;
+      max-width: 440px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .editor-label { font-weight: bold; color: #4ade80; margin-bottom: 10px; display: block; font-size: 1.1rem; }
+    .pgn-input {
+      width: 100%;
+      padding: 9px 12px;
+      background: #1e293b;
+      border-radius: 8px;
+      color: white;
+      border: 1px solid #4ade80;
+      font-family: monospace;
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }
+    .submit-btn {
+      background: linear-gradient(90deg, #4a90e2 0%, #60a5fa 100%);
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 12px 30px;
+      border-radius: 10px;
+      border: none;
+      box-shadow: 0 2px 8px #2225;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+      outline: none;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      font-family: 'Balsamiq Sans', sans-serif;
+      display: inline-flex;
+      align-items: center;
+    }
+    .submit-btn:hover {
+      background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%);
+      transform: translateY(-2px) scale(1.04);
+    }
+    .editor-status {
+      color: #4ade80;
+      text-align: center;
+      font-weight: bold;
+      font-size: 1.1rem;
+      margin-top: 10px;
+    }
+    /* Responsive */
+    @media (max-width: 600px) {
+      .chess-board, .piece-selector, .editor-card {
+        width: 98vw !important;
+        min-width: 270px !important;
+        max-width: 98vw !important;
+        height: 98vw !important;
+        max-height: 98vw !important;
+      }
+    }
+    /* Game Bar */
+    .rating-bar-outer {
+      height: 32px; background: #23272f; border-radius: 12px;
+      overflow: hidden; width: 320px; max-width: 98vw; margin: 0 auto;
+      display: flex; align-items: center; box-shadow: 0 2px 8px #2225;
+      position: relative;
+    }
+    .rating-bar-inner {
+      height: 100%;
+      background: linear-gradient(90deg, #4ade80 10%, #4a90e2 90%);
+      transition: width 0.5s;
+    }
+    .rating-label {
+      font-weight: bold; font-size: 1.2rem; color: #4ade80;
+      margin-left: 12px; position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    }
+    .lead-rating {
+      font-size: 1.08rem; color: #4ade80; font-weight: bold;
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    }
+    .timer-label {
+      font-size: 1rem; color: #60a5fa; position: absolute; right: 80px; top: 50%; transform: translateY(-50%);
+    }
+    .solution-btn, .skip-btn, .report-btn {
+      font-weight: 700; border-radius: 8px; padding: 10px 22px; margin: 8px auto 0 auto; display: block;
+      transition: background 0.2s;
+      font-size: 1.08rem;
+      box-shadow: 0 2px 8px #2225;
+      font-family: 'Balsamiq Sans',sans-serif;
+      outline: none;
+      border: none;
+      cursor: pointer;
+    }
+    .solution-btn { background: #4ade80; color: #181818;}
+    .solution-btn:hover { background: #22c55e;}
+    .skip-btn { background: #f5a623; color: #181818;}
+    .skip-btn:hover { background: #f59e42;}
+    .report-btn { background: #e94e77; color: #fff;}
     .report-btn:hover { background: #b91c1c; }
+    /* Modal */
     .modal { position: fixed; inset: 0; background: rgba(30,30,40,0.87); display: none; align-items: center; justify-content: center; z-index: 1100; }
     .modal.active { display: flex; }
-    .modal-content { background: #181818; padding: 2rem; border-radius: 16px; max-width: 420px; width: 95%; color: white; text-align: center; }
-    .modal-checkbox-list { text-align: left; margin-bottom: 16px; }
-    .modal-checkbox-list label { display: block; margin-bottom: 8px; }
-    .modal-btn { background: #4ade80; color: #181818; border-radius: 8px; font-weight: 700; padding: 10px 24px; border: none; margin: 0 12px; cursor: pointer; }
-    .modal-btn.del { background: #e94e77; color: #fff; }
-    .modal-btn.ign { background: #555; color: #fff; }
-    /* Notification modal chessboard */
-    .notif-board-container { margin: 0 auto 12px auto; }
-    /* Home button */
-    .play-btn { background: linear-gradient(90deg, #4ade80 0%, #60a5fa 100%); color: #181818; font-size: 1.3rem; font-weight: 800; padding: 18px 52px; border-radius: 16px; border: none; box-shadow: 0 2px 8px #2225; cursor: pointer; transition: background 0.18s, transform 0.18s; margin: 32px auto; display:block; }
-    .play-btn:hover { background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%); color: #fff; transform: scale(1.05); }
+    .modal-content {
+      background: #181818; padding: 2rem; border-radius: 16px;
+      max-width: 420px; width: 95%; color: white; text-align: center;
+      box-shadow: 0 2px 18px #222c;
+    }
+    /* Navigation */
+    .bottom-nav { border-top: 1px solid #555; display: flex; justify-content: space-around; background: #121212; }
+    .bottom-nav button { flex-grow: 1; padding: 1rem 0; font-size: 1.1rem; color: #bbb; background: none; border: none; cursor: pointer; transition: background 0.3s;}
+    .bottom-nav button.active, .bottom-nav button:hover { background: #222; color: white; }
     /* Leaderboard */
     .lead-box { background: #222; border-radius: 10px; padding: 10px 16px; margin-bottom: 10px; font-size: 1.12rem; font-weight: bold; display: flex; align-items:center; justify-content:space-between; }
     .lead-name { border-radius: 8px; padding: 4px 12px; font-weight: bold; font-size:1.06rem; display:inline-block; }
     .lead-rating { font-size: 1.08rem; color: #4ade80; font-weight: bold; }
-    @media (max-width: 600px) {
-      .chess-board { width: 98vw; height: 98vw; min-width: 270px; min-height: 270px; }
-      .rating-bar-outer { width: 94vw; min-width:180px; }
-    }
-    /* Remove settings music block */
-    #settings-music { display: none !important; }
-    /* Remove settings download section */
-    #settings-download { display: none !important; }
   </style>
-  <!-- Chess.js for move validation and PGN/FEN -->
   <script src="https://cdn.jsdelivr.net/npm/chess.js@1.6.2/chess.min.js"></script>
-  <!-- Firebase -->
   <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
@@ -130,9 +262,9 @@
     <main class="flex-grow overflow-auto p-4">
       <!-- HOME SCREEN -->
       <section id="screen-home" class="space-y-6 text-center">
-        <button class="play-btn" id="solve-puzzle-btn">Solve Unlimited Puzzle</button>
+        <button class="submit-btn" id="solve-puzzle-btn" style="font-size:1.3rem;padding:18px 52px;border-radius:16px;margin:32px auto;display:block;">Solve Unlimited Puzzle</button>
       </section>
-      <!-- PUZZLE EDITOR SCREEN (Puzzle Page) -->
+      <!-- PUZZLE EDITOR SCREEN -->
       <section id="screen-puzzle" class="hidden">
         <h2 class="text-3xl font-bold mb-6 text-center">Puzzle Editor</h2>
         <div class="editor-card">
@@ -141,24 +273,27 @@
         </div>
         <div class="editor-card">
           <span class="editor-label">Pieces</span>
-          <div class="piece-selector" id="piece-list"></div>
+          <div class="piece-selector" id="piece-list">
+            <div class="piece-row" id="piece-row-white"></div>
+            <div class="piece-row" id="piece-row-black"></div>
+          </div>
         </div>
         <div class="editor-card">
           <span class="editor-label">PGN Input</span>
           <input id="pgn-input" class="pgn-input" type="text" placeholder="Paste PGN here or edit board" autocomplete="off"/>
         </div>
         <button class="submit-btn" id="submit-puzzle-btn">Submit Puzzle</button>
-        <div id="editor-status" class="mt-4 text-green-400 font-semibold"></div>
+        <div id="editor-status" class="editor-status"></div>
       </section>
       <!-- GAME SCREEN -->
       <section id="screen-game" class="hidden">
         <div class="text-center mb-3 text-lg font-semibold">Puzzle by <span id="puzzle-creator"></span></div>
         <div id="game-board" class="chess-board"></div>
-        <div class="rating-bar-outer mt-4 relative">
-          <span class="rating-label absolute left-3 top-1/2 -translate-y-1/2">Streak: <span id="streak-count">0</span></span>
+        <div class="rating-bar-outer mt-4">
+          <span class="rating-label">Streak: <span id="streak-count">0</span></span>
           <div class="rating-bar-inner" id="rating-bar" style="width:0%"></div>
-          <span class="lead-rating absolute right-3 top-1/2 -translate-y-1/2" id="rating-count">0</span>
-          <span class="timer-label absolute right-24 top-1/2 -translate-y-1/2">⏱ <span id="timer-count">0</span>s</span>
+          <span class="lead-rating" id="rating-count">0</span>
+          <span class="timer-label">⏱ <span id="timer-count">0</span>s</span>
         </div>
         <button class="solution-btn" id="solution-btn">Show Solution</button>
         <button class="skip-btn" id="skip-btn">Skip</button>
@@ -169,52 +304,32 @@
         <h2 class="text-3xl font-bold mb-6">Leaderboard</h2>
         <div id="leaderboard-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
       </section>
-      <!-- NOTIFICATION SCREEN -->
-      <section id="screen-notif" class="hidden">
-        <h2 class="text-2xl font-bold mb-4 text-center">Notifications</h2>
-        <div id="notif-list"></div>
-      </section>
       <!-- SETTINGS SCREEN -->
       <section id="screen-settings" class="hidden">
         <h2 class="text-3xl font-bold mb-6">Settings</h2>
         <button onclick="signOut()" class="bg-red-600 hover:bg-red-700 px-6 py-3 rounded-lg font-semibold">Sign Out</button>
       </section>
-      <!-- REPORT MODAL -->
-      <div class="modal" id="report-modal">
-        <div class="modal-content">
-          <h2 class="text-xl font-bold mb-3">Report Puzzle</h2>
-          <div class="modal-checkbox-list" id="report-checkboxes">
-            <label><input type="checkbox" value="Fake Puzzle"> Fake Puzzle</label>
-            <label><input type="checkbox" value="Unsolvable"> Puzzle is Unsolvable</label>
-            <label><input type="checkbox" value="Wrong Solution"> Wrong Solution</label>
-            <label><input type="checkbox" value="Other"> Other</label>
-          </div>
-          <button class="modal-btn" id="submit-report-btn">Submit Report</button>
-          <button class="modal-btn ign" id="close-report-btn">Close</button>
-        </div>
-      </div>
-      <!-- NOTIFICATION MODAL -->
-      <div class="modal" id="notif-modal">
-        <div class="modal-content">
-          <h2 class="text-xl font-bold mb-3">Puzzle Report</h2>
-          <div id="notif-board" class="notif-board-container"></div>
-          <div id="notif-moves" class="mb-3"></div>
-          <button class="modal-btn" id="notif-prev-btn">←</button>
-          <button class="modal-btn" id="notif-next-btn">→</button>
-          <button class="modal-btn del" id="notif-delete-btn">Delete</button>
-          <button class="modal-btn ign" id="notif-ignore-btn">Ignore</button>
-        </div>
-      </div>
     </main>
     <nav class="bottom-nav">
       <button id="nav-home" onclick="showScreen('home')" class="active">🏠<br><small>Home</small></button>
       <button id="nav-puzzle" onclick="showScreen('puzzle')">✏️<br><small>Puzzle</small></button>
       <button id="nav-leaderboard" onclick="showScreen('leaderboard')">⭐<br><small>Leaderboard</small></button>
-      <button id="nav-notif" onclick="showScreen('notif')">🔔<br><small>Notifications</small></button>
       <button id="nav-settings" onclick="showScreen('settings')">⚙️<br><small>Settings</small></button>
     </nav>
   </div>
-  <!-- Scripts -->
+  <div class="modal" id="report-modal">
+    <div class="modal-content">
+      <h2 class="text-xl font-bold mb-3">Report Puzzle</h2>
+      <div class="modal-checkbox-list" id="report-checkboxes">
+        <label><input type="checkbox" value="Fake Puzzle"> Fake Puzzle</label>
+        <label><input type="checkbox" value="Unsolvable"> Puzzle is Unsolvable</label>
+        <label><input type="checkbox" value="Wrong Solution"> Wrong Solution</label>
+        <label><input type="checkbox" value="Other"> Other</label>
+      </div>
+      <button class="submit-btn" id="submit-report-btn" style="background:#4ade80;color:#181818;">Submit Report</button>
+      <button class="submit-btn" id="close-report-btn" style="background:#555;color:#fff;">Close</button>
+    </div>
+  </div>
   <script>
     // ==== FIREBASE CONFIGURATION ====
     const firebaseConfig = {
@@ -225,7 +340,7 @@
   storageBucket: "chess-online-ebc1f.firebasestorage.app",
   messagingSenderId: "825068912703",
   appId: "1:825068912703:web:48330509c612b8b4cdf88a"
-   };
+};
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.database();
@@ -235,27 +350,25 @@
     const app = document.getElementById('app');
     const usernameEl = document.getElementById('username');
     const ratingEl = document.getElementById('rating');
-    // Screens
     const screens = {
       home: document.getElementById('screen-home'),
       puzzle: document.getElementById('screen-puzzle'),
       game: document.getElementById('screen-game'),
       leaderboard: document.getElementById('screen-leaderboard'),
-      notif: document.getElementById('screen-notif'),
       settings: document.getElementById('screen-settings'),
     };
     const navButtons = {
       home: document.getElementById('nav-home'),
       puzzle: document.getElementById('nav-puzzle'),
       leaderboard: document.getElementById('nav-leaderboard'),
-      notif: document.getElementById('nav-notif'),
       settings: document.getElementById('nav-settings'),
     };
     // Home
     const solvePuzzleBtn = document.getElementById('solve-puzzle-btn');
     // Puzzle Editor
     const editorBoard = document.getElementById('editor-board');
-    const pieceList = document.getElementById('piece-list');
+    const pieceRowWhite = document.getElementById('piece-row-white');
+    const pieceRowBlack = document.getElementById('piece-row-black');
     const pgnInput = document.getElementById('pgn-input');
     const submitPuzzleBtn = document.getElementById('submit-puzzle-btn');
     const editorStatus = document.getElementById('editor-status');
@@ -271,20 +384,11 @@
     const reportBtn = document.getElementById('report-btn');
     // Leaderboard
     const leaderboardList = document.getElementById('leaderboard-list');
-    // Notification
-    const notifList = document.getElementById('notif-list');
-    // Modals
+    // Modal
     const reportModal = document.getElementById('report-modal');
     const reportCheckboxes = document.getElementById('report-checkboxes');
     const submitReportBtn = document.getElementById('submit-report-btn');
     const closeReportBtn = document.getElementById('close-report-btn');
-    const notifModal = document.getElementById('notif-modal');
-    const notifBoard = document.getElementById('notif-board');
-    const notifMoves = document.getElementById('notif-moves');
-    const notifPrevBtn = document.getElementById('notif-prev-btn');
-    const notifNextBtn = document.getElementById('notif-next-btn');
-    const notifDeleteBtn = document.getElementById('notif-delete-btn');
-    const notifIgnoreBtn = document.getElementById('notif-ignore-btn');
 
     // ==== AUTH LOGIC ====
     const signupForm = document.getElementById('signup-form');
@@ -414,7 +518,6 @@
         app.classList.remove('hidden');
         showScreen('home');
         listenLeaderboard();
-        listenNotifications();
         window.addEventListener("beforeunload", ()=>db.ref('users/' + user.uid + '/online').set(false));
       } else {
         db.ref('users/' + currentUser?.uid + '/online').set(false);
@@ -442,11 +545,11 @@
       for (const key in screens) screens[key].classList.toggle('hidden', key !== name);
       for (const key in navButtons) navButtons[key].classList.toggle('active', key === name);
       if (name === 'leaderboard') renderLeaderboard();
-      if (name === 'notif') renderNotifications();
       if (name === 'puzzle') renderPuzzleEditor();
     }
     // ==== PUZZLE EDITOR LOGIC ====
-    let editorPieces = [ 'wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP' ];
+    let editorPiecesWhite = ['wK','wQ','wR','wB','wN','wP'];
+    let editorPiecesBlack = ['bK','bQ','bR','bB','bN','bP'];
     let editorBoardState = Array(8).fill().map(()=>Array(8).fill(''));
     let editorDraggingPiece = null;
     let editorDraggingFrom = null;
@@ -492,8 +595,8 @@
         editorBoard.appendChild(sq);
       }
       // Piece list
-      pieceList.innerHTML='';
-      editorPieces.forEach(pc=>{
+      pieceRowWhite.innerHTML='';
+      editorPiecesWhite.forEach(pc=>{
         const img=document.createElement('img');
         img.src=`/pieces/${pc}.svg`;
         img.className='piece-list-img';
@@ -505,7 +608,22 @@
         img.addEventListener('dragend',e=>{
           editorDraggingPiece=null;
         });
-        pieceList.appendChild(img);
+        pieceRowWhite.appendChild(img);
+      });
+      pieceRowBlack.innerHTML='';
+      editorPiecesBlack.forEach(pc=>{
+        const img=document.createElement('img');
+        img.src=`/pieces/${pc}.svg`;
+        img.className='piece-list-img';
+        img.draggable=true;
+        img.addEventListener('dragstart',e=>{
+          editorDraggingPiece=pc;
+          editorDraggingFrom=null;
+        });
+        img.addEventListener('dragend',e=>{
+          editorDraggingPiece=null;
+        });
+        pieceRowBlack.appendChild(img);
       });
     }
     // PGN Input Sync
@@ -662,6 +780,7 @@
       ratingBar.style.width = percent + '%';
       ratingCount.textContent = rating;
       streakCount.textContent = streak;
+      timerCount.textContent = timerValue;
     }
     // Timer
     function startGameTimer() {
@@ -726,79 +845,9 @@
         }
       });
     }
-    function renderLeaderboard() {
-      // Already handled by listenLeaderboard
-    }
-    // ==== NOTIFICATION LOGIC ====
-    function listenNotifications() {
-      db.ref('reports').on('value', snap=>{
-        let arr=[];
-        snap.forEach(s=>arr.push(s.val()));
-        notifList.innerHTML='';
-        arr.forEach((rep,i)=>{
-          let d=document.createElement('div');
-          d.className='lead-box';
-          d.innerHTML=`<span>${rep.reporter} reported puzzle ${rep.puzzleId} (${rep.issues.join(', ')})</span>
-          <button class="modal-btn" onclick="openNotifModal('${rep.puzzleId}')">Review</button>`;
-          notifList.appendChild(d);
-        });
-      });
-    }
-    function renderNotifications() {
-      // Already handled by listenNotifications
-    }
-    // Notification modal
-    window.openNotifModal = async function(puzzleId) {
-      notifModal.classList.add('active');
-      let snap = await db.ref('puzzles/'+puzzleId).get();
-      let puzzle = snap.val();
-      // Board
-      notifBoard.innerHTML='';
-      let arr=puzzle.fen.split(' ')[0].split('/');
-      for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-        const sq=document.createElement('div');
-        sq.className=`square ${(r+c)%2==0?'light':'dark'}`;
-        let str=arr[r];
-        let ci=0;
-        for(let i=0;i<str.length;i++){
-          if('12345678'.includes(str[i]))ci+=parseInt(str[i]);
-          else{
-            let p=str[i];
-            let piece='';
-            if(p==='K')piece='wK';
-            else if(p==='Q')piece='wQ';
-            else if(p==='R')piece='wR';
-            else if(p==='B')piece='wB';
-            else if(p==='N')piece='wN';
-            else if(p==='P')piece='wP';
-            else if(p==='k')piece='bK';
-            else if(p==='q')piece='bQ';
-            else if(p==='r')piece='bR';
-            else if(p==='b')piece='bB';
-            else if(p==='n')piece='bN';
-            else if(p==='p')piece='bP';
-            if(piece){
-              let img=document.createElement('img');
-              img.src=`/pieces/${piece}.svg`;
-              img.className='piece';
-              sq.appendChild(img);
-            }
-            ci++;
-          }
-        }
-        notifBoard.appendChild(sq);
-      }
-      notifDeleteBtn.onclick=async()=>{
-        await db.ref('puzzles/'+puzzleId).remove();
-        notifModal.classList.remove('active');
-      }
-      notifIgnoreBtn.onclick=()=>notifModal.classList.remove('active');
-    }
-    notifPrevBtn.onclick=()=>{};notifNextBtn.onclick=()=>{};
-    // Modal close
-    notifIgnoreBtn.onclick=()=>notifModal.classList.remove('active');
+    function renderLeaderboard() {}
     // ==== INITIALIZATION ====
     showScreen('home');
   </script>
 </body>
-</html>
+          </html>
