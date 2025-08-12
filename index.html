@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-gray-900 text-white">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chess Puzzle Online</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Balsamiq Sans', sans-serif; }
+    @font-face {
+      font-family: 'Balsamiq Sans';
+      src: url('fonts/BalsamiqSans-Regular.ttf') format('truetype');
+    }
+    .chess-board { background: #1e1e1e; border-radius: 16px; box-shadow: 0 0 8px #222; display: grid; grid-template: repeat(8, 1fr)/repeat(8, 1fr); gap: 0; width: 400px; height: 400px; margin: 0 auto; }
+    .square { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+    .light { background: #d1d5db; }
+    .dark { background: #4a90e2; }
+    .piece { width: 38px; height: 38px; position: absolute; z-index: 2; cursor: grab; }
+    .dragging { opacity: 0.7; }
+    /* Puzzle Editor */
+    .piece-selector { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+    .piece-list-img { width: 32px; height: 32px; cursor: grab; border: 2px solid #333; background: #181818; border-radius: 8px; }
+    .editor-card { background: #222; border-radius: 16px; box-shadow: 0 0 8px #222; padding: 20px; margin-bottom: 24px; }
+    .editor-label { font-weight: bold; color: #4ade80; margin-bottom: 4px; display: block; }
+    .pgn-input { width: 100%; padding: 6px 10px; background: #1e293b; border-radius: 8px; color: white; border: 1px solid #4ade80; font-family: monospace; margin-bottom: 8px; }
+    .submit-btn { background: linear-gradient(90deg, #4a90e2 0%, #60a5fa 100%); color: #fff; font-size: 1.15rem; font-weight: 700; padding: 12px 30px; border-radius: 10px; border: none; box-shadow: 0 2px 8px #2225; cursor: pointer; transition: background 0.2s, transform 0.2s; outline: none; }
+    .submit-btn:hover { background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%); transform: translateY(-2px) scale(1.04); }
+    .rating-bar-outer { height: 32px; background: #23272f; border-radius: 12px; overflow: hidden; width: 320px; margin: 0 auto; display: flex; align-items: center; box-shadow: 0 2px 8px #2225; }
+    .rating-bar-inner { height: 100%; background: linear-gradient(90deg, #4ade80 10%, #4a90e2 90%); transition: width 0.5s; }
+    .rating-label { font-weight: bold; font-size: 1.2rem; color: #4ade80; margin-right: 10px; }
+    .streak-label, .timer-label { font-size: 1rem; color: #60a5fa; margin: 0 16px; }
+    .solution-btn { background: #4ade80; color: #181818; font-weight: 700; border-radius: 8px; padding: 10px 22px; margin: 8px auto; display: block; transition: background 0.2s; }
+    .solution-btn:hover { background: #22c55e; }
+    .skip-btn { background: #f5a623; color: #181818; font-weight: 700; border-radius: 8px; padding: 10px 22px; margin: 8px auto; display: block; transition: background 0.2s; }
+    .skip-btn:hover { background: #f59e42; }
+    .report-btn { background: #e94e77; color: #fff; font-weight: 700; border-radius: 8px; padding: 10px 22px; margin: 8px auto; display: block; transition: background 0.2s; }
+    .report-btn:hover { background: #b91c1c; }
+    .modal { position: fixed; inset: 0; background: rgba(30,30,40,0.87); display: none; align-items: center; justify-content: center; z-index: 1100; }
+    .modal.active { display: flex; }
+    .modal-content { background: #181818; padding: 2rem; border-radius: 16px; max-width: 420px; width: 95%; color: white; text-align: center; }
+    .modal-checkbox-list { text-align: left; margin-bottom: 16px; }
+    .modal-checkbox-list label { display: block; margin-bottom: 8px; }
+    .modal-btn { background: #4ade80; color: #181818; border-radius: 8px; font-weight: 700; padding: 10px 24px; border: none; margin: 0 12px; cursor: pointer; }
+    .modal-btn.del { background: #e94e77; color: #fff; }
+    .modal-btn.ign { background: #555; color: #fff; }
+    /* Notification modal chessboard */
+    .notif-board-container { margin: 0 auto 12px auto; }
+    /* Home button */
+    .play-btn { background: linear-gradient(90deg, #4ade80 0%, #60a5fa 100%); color: #181818; font-size: 1.3rem; font-weight: 800; padding: 18px 52px; border-radius: 16px; border: none; box-shadow: 0 2px 8px #2225; cursor: pointer; transition: background 0.18s, transform 0.18s; margin: 32px auto; display:block; }
+    .play-btn:hover { background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%); color: #fff; transform: scale(1.05); }
+    /* Leaderboard */
+    .lead-box { background: #222; border-radius: 10px; padding: 10px 16px; margin-bottom: 10px; font-size: 1.12rem; font-weight: bold; display: flex; align-items:center; justify-content:space-between; }
+    .lead-name { border-radius: 8px; padding: 4px 12px; font-weight: bold; font-size:1.06rem; display:inline-block; }
+    .lead-rating { font-size: 1.08rem; color: #4ade80; font-weight: bold; }
+    @media (max-width: 600px) {
+      .chess-board { width: 98vw; height: 98vw; min-width: 270px; min-height: 270px; }
+      .rating-bar-outer { width: 94vw; min-width:180px; }
+    }
+    /* Remove settings music block */
+    #settings-music { display: none !important; }
+    /* Remove settings download section */
+    #settings-download { display: none !important; }
+  </style>
+  <!-- Chess.js for move validation and PGN/FEN -->
+  <script src="https://cdn.jsdelivr.net/npm/chess.js@1.6.2/chess.min.js"></script>
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="auth-screen" class="flex-grow flex flex-col items-center justify-center p-4">
+    <h1 class="text-5xl font-extrabold mb-8">Chess Puzzle Online</h1>
+    <div class="w-full max-w-md bg-gray-800 rounded-xl shadow-lg p-6 flex flex-col gap-4">
+      <div class="flex justify-between mb-2">
+        <button id="show-signup" class="flex-1 py-2 rounded-l-lg bg-gray-700 text-white font-semibold hover:bg-blue-700">Sign Up</button>
+        <button id="show-login" class="flex-1 py-2 rounded-r-lg bg-gray-700 text-white font-semibold hover:bg-green-700">Log In</button>
+      </div>
+      <form id="signup-form" class="flex flex-col gap-3">
+        <h2 class="text-2xl font-bold text-green-400 text-center mb-1">Sign Up</h2>
+        <input id="signup-email" type="email" placeholder="Email" required class="px-4 py-2 rounded bg-gray-900 border border-gray-600 focus:border-green-400 text-white" autocomplete="email">
+        <input id="signup-password" type="password" placeholder="Password" required class="px-4 py-2 rounded bg-gray-900 border border-gray-600 focus:border-green-400 text-white" autocomplete="new-password">
+        <button type="submit" class="bg-green-500 hover:bg-green-600 font-semibold py-2 rounded text-lg mt-1">Sign Up</button>
+        <div id="signup-error" class="text-red-500 text-sm min-h-[20px]"></div>
+        <div class="text-sm text-gray-400 text-center">
+          Already have an account?
+          <span id="goto-login" class="text-blue-400 hover:underline cursor-pointer">Log In</span>
+        </div>
+      </form>
+      <form id="login-form" class="hidden flex flex-col gap-3">
+        <h2 class="text-2xl font-bold text-blue-400 text-center mb-1">Log In</h2>
+        <input id="login-email" type="email" placeholder="Email" required class="px-4 py-2 rounded bg-gray-900 border border-gray-600 focus:border-blue-400 text-white" autocomplete="email">
+        <input id="login-password" type="password" placeholder="Password" required class="px-4 py-2 rounded bg-gray-900 border border-gray-600 focus:border-blue-400 text-white" autocomplete="current-password">
+        <button type="submit" class="bg-blue-500 hover:bg-blue-600 font-semibold py-2 rounded text-lg mt-1">Log In</button>
+        <div id="login-error" class="text-red-500 text-sm min-h-[20px]"></div>
+        <div class="flex items-center justify-between text-sm text-gray-400">
+          <span>
+            Don't have an account?
+            <span id="goto-signup" class="text-green-400 hover:underline cursor-pointer">Sign Up</span>
+          </span>
+          <span>
+            <span id="goto-reset" class="text-yellow-300 hover:underline cursor-pointer">Forgot password?</span>
+          </span>
+        </div>
+      </form>
+      <form id="reset-form" class="hidden flex flex-col gap-3">
+        <h2 class="text-2xl font-bold text-yellow-300 text-center mb-1">Reset Password</h2>
+        <input id="reset-email" type="email" placeholder="Email" required class="px-4 py-2 rounded bg-gray-900 border border-gray-600 focus:border-yellow-400 text-white" autocomplete="email">
+        <button type="submit" class="bg-yellow-400 hover:bg-yellow-500 font-semibold py-2 rounded text-lg mt-1 text-black">Send Reset Link</button>
+        <div id="reset-error" class="text-red-500 text-sm min-h-[20px]"></div>
+        <div id="reset-success" class="text-green-400 text-sm min-h-[20px]"></div>
+        <div class="text-sm text-gray-400 text-center">
+          <span id="goto-login2" class="text-blue-400 hover:underline cursor-pointer">Back to login</span>
+        </div>
+      </form>
+      <div id="verify-email-notice" class="hidden text-center bg-red-900 border border-red-500 text-red-300 p-3 rounded-lg text-sm">
+        Please verify your email address. <br>
+        <button id="resend-verification" class="mt-2 bg-red-600 hover:bg-red-700 px-4 py-1 rounded text-white">Resend Verification Email</button>
+      </div>
+      <div>
+        <button id="signin-btn" class="block mx-auto bg-blue-600 hover:bg-blue-700 px-8 py-3 rounded-lg font-semibold shadow" onclick="signIn()">Sign in with Google</button>
+      </div>
+    </div>
+  </div>
+  <div id="app" class="hidden flex-grow flex flex-col">
+    <header class="flex justify-between items-center p-4 border-b border-gray-700 relative">
+      <div><span id="username" class="font-bold text-xl"></span> | Rating: <span id="rating" class="font-semibold">0</span></div>
+    </header>
+    <main class="flex-grow overflow-auto p-4">
+      <!-- HOME SCREEN -->
+      <section id="screen-home" class="space-y-6 text-center">
+        <button class="play-btn" id="solve-puzzle-btn">Solve Unlimited Puzzle</button>
+      </section>
+      <!-- PUZZLE EDITOR SCREEN (Puzzle Page) -->
+      <section id="screen-puzzle" class="hidden">
+        <h2 class="text-3xl font-bold mb-6 text-center">Puzzle Editor</h2>
+        <div class="editor-card">
+          <span class="editor-label">Chess Board Editor</span>
+          <div id="editor-board" class="chess-board"></div>
+        </div>
+        <div class="editor-card">
+          <span class="editor-label">Pieces</span>
+          <div class="piece-selector" id="piece-list"></div>
+        </div>
+        <div class="editor-card">
+          <span class="editor-label">PGN Input</span>
+          <input id="pgn-input" class="pgn-input" type="text" placeholder="Paste PGN here or edit board" autocomplete="off"/>
+        </div>
+        <button class="submit-btn" id="submit-puzzle-btn">Submit Puzzle</button>
+        <div id="editor-status" class="mt-4 text-green-400 font-semibold"></div>
+      </section>
+      <!-- GAME SCREEN -->
+      <section id="screen-game" class="hidden">
+        <div class="text-center mb-3 text-lg font-semibold">Puzzle by <span id="puzzle-creator"></span></div>
+        <div id="game-board" class="chess-board"></div>
+        <div class="rating-bar-outer mt-4 relative">
+          <span class="rating-label absolute left-3 top-1/2 -translate-y-1/2">Streak: <span id="streak-count">0</span></span>
+          <div class="rating-bar-inner" id="rating-bar" style="width:0%"></div>
+          <span class="lead-rating absolute right-3 top-1/2 -translate-y-1/2" id="rating-count">0</span>
+          <span class="timer-label absolute right-24 top-1/2 -translate-y-1/2">⏱ <span id="timer-count">0</span>s</span>
+        </div>
+        <button class="solution-btn" id="solution-btn">Show Solution</button>
+        <button class="skip-btn" id="skip-btn">Skip</button>
+        <button class="report-btn" id="report-btn">Report</button>
+      </section>
+      <!-- LEADERBOARD SCREEN -->
+      <section id="screen-leaderboard" class="hidden">
+        <h2 class="text-3xl font-bold mb-6">Leaderboard</h2>
+        <div id="leaderboard-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
+      </section>
+      <!-- NOTIFICATION SCREEN -->
+      <section id="screen-notif" class="hidden">
+        <h2 class="text-2xl font-bold mb-4 text-center">Notifications</h2>
+        <div id="notif-list"></div>
+      </section>
+      <!-- SETTINGS SCREEN -->
+      <section id="screen-settings" class="hidden">
+        <h2 class="text-3xl font-bold mb-6">Settings</h2>
+        <button onclick="signOut()" class="bg-red-600 hover:bg-red-700 px-6 py-3 rounded-lg font-semibold">Sign Out</button>
+      </section>
+      <!-- REPORT MODAL -->
+      <div class="modal" id="report-modal">
+        <div class="modal-content">
+          <h2 class="text-xl font-bold mb-3">Report Puzzle</h2>
+          <div class="modal-checkbox-list" id="report-checkboxes">
+            <label><input type="checkbox" value="Fake Puzzle"> Fake Puzzle</label>
+            <label><input type="checkbox" value="Unsolvable"> Puzzle is Unsolvable</label>
+            <label><input type="checkbox" value="Wrong Solution"> Wrong Solution</label>
+            <label><input type="checkbox" value="Other"> Other</label>
+          </div>
+          <button class="modal-btn" id="submit-report-btn">Submit Report</button>
+          <button class="modal-btn ign" id="close-report-btn">Close</button>
+        </div>
+      </div>
+      <!-- NOTIFICATION MODAL -->
+      <div class="modal" id="notif-modal">
+        <div class="modal-content">
+          <h2 class="text-xl font-bold mb-3">Puzzle Report</h2>
+          <div id="notif-board" class="notif-board-container"></div>
+          <div id="notif-moves" class="mb-3"></div>
+          <button class="modal-btn" id="notif-prev-btn">←</button>
+          <button class="modal-btn" id="notif-next-btn">→</button>
+          <button class="modal-btn del" id="notif-delete-btn">Delete</button>
+          <button class="modal-btn ign" id="notif-ignore-btn">Ignore</button>
+        </div>
+      </div>
+    </main>
+    <nav class="bottom-nav">
+      <button id="nav-home" onclick="showScreen('home')" class="active">🏠<br><small>Home</small></button>
+      <button id="nav-puzzle" onclick="showScreen('puzzle')">✏️<br><small>Puzzle</small></button>
+      <button id="nav-leaderboard" onclick="showScreen('leaderboard')">⭐<br><small>Leaderboard</small></button>
+      <button id="nav-notif" onclick="showScreen('notif')">🔔<br><small>Notifications</small></button>
+      <button id="nav-settings" onclick="showScreen('settings')">⚙️<br><small>Settings</small></button>
+    </nav>
+  </div>
+  <!-- Scripts -->
+  <script>
+    // ==== FIREBASE CONFIGURATION ====
+    const firebaseConfig = {
+      apiKey: "AIzaSyB-5CakD79CthsI-_vcqblOCN1sXS6U8u8",
+      authDomain: "dot-and-box-90d27.firebaseapp.com",
+      databaseURL: "https://dot-and-box-90d27-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "dot-and-box-90d27",
+      storageBucket: "dot-and-box-90d27.appspot.com",
+      messagingSenderId: "913945926983",
+      appId: "1:913945926983:web:b4c00c2cffff5b6fa7c062"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    // UI Elements
+    const authScreen = document.getElementById('auth-screen');
+    const app = document.getElementById('app');
+    const usernameEl = document.getElementById('username');
+    const ratingEl = document.getElementById('rating');
+    // Screens
+    const screens = {
+      home: document.getElementById('screen-home'),
+      puzzle: document.getElementById('screen-puzzle'),
+      game: document.getElementById('screen-game'),
+      leaderboard: document.getElementById('screen-leaderboard'),
+      notif: document.getElementById('screen-notif'),
+      settings: document.getElementById('screen-settings'),
+    };
+    const navButtons = {
+      home: document.getElementById('nav-home'),
+      puzzle: document.getElementById('nav-puzzle'),
+      leaderboard: document.getElementById('nav-leaderboard'),
+      notif: document.getElementById('nav-notif'),
+      settings: document.getElementById('nav-settings'),
+    };
+    // Home
+    const solvePuzzleBtn = document.getElementById('solve-puzzle-btn');
+    // Puzzle Editor
+    const editorBoard = document.getElementById('editor-board');
+    const pieceList = document.getElementById('piece-list');
+    const pgnInput = document.getElementById('pgn-input');
+    const submitPuzzleBtn = document.getElementById('submit-puzzle-btn');
+    const editorStatus = document.getElementById('editor-status');
+    // Game
+    const puzzleCreatorEl = document.getElementById('puzzle-creator');
+    const gameBoard = document.getElementById('game-board');
+    const streakCount = document.getElementById('streak-count');
+    const ratingCount = document.getElementById('rating-count');
+    const ratingBar = document.getElementById('rating-bar');
+    const timerCount = document.getElementById('timer-count');
+    const solutionBtn = document.getElementById('solution-btn');
+    const skipBtn = document.getElementById('skip-btn');
+    const reportBtn = document.getElementById('report-btn');
+    // Leaderboard
+    const leaderboardList = document.getElementById('leaderboard-list');
+    // Notification
+    const notifList = document.getElementById('notif-list');
+    // Modals
+    const reportModal = document.getElementById('report-modal');
+    const reportCheckboxes = document.getElementById('report-checkboxes');
+    const submitReportBtn = document.getElementById('submit-report-btn');
+    const closeReportBtn = document.getElementById('close-report-btn');
+    const notifModal = document.getElementById('notif-modal');
+    const notifBoard = document.getElementById('notif-board');
+    const notifMoves = document.getElementById('notif-moves');
+    const notifPrevBtn = document.getElementById('notif-prev-btn');
+    const notifNextBtn = document.getElementById('notif-next-btn');
+    const notifDeleteBtn = document.getElementById('notif-delete-btn');
+    const notifIgnoreBtn = document.getElementById('notif-ignore-btn');
+
+    // ==== AUTH LOGIC ====
+    const signupForm = document.getElementById('signup-form');
+    const loginForm = document.getElementById('login-form');
+    const resetForm = document.getElementById('reset-form');
+    const showSignupBtn = document.getElementById('show-signup');
+    const showLoginBtn = document.getElementById('show-login');
+    const gotoLogin = document.getElementById('goto-login');
+    const gotoSignup = document.getElementById('goto-signup');
+    const gotoReset = document.getElementById('goto-reset');
+    const gotoLogin2 = document.getElementById('goto-login2');
+    const verifyEmailNotice = document.getElementById('verify-email-notice');
+    const resendVerificationBtn = document.getElementById('resend-verification');
+    function showAuthTab(tab) {
+      signupForm.classList.toggle('hidden', tab !== 'signup');
+      loginForm.classList.toggle('hidden', tab !== 'login');
+      resetForm.classList.toggle('hidden', tab !== 'reset');
+      verifyEmailNotice.classList.add('hidden');
+      if(showSignupBtn && showLoginBtn) {
+        showSignupBtn.classList.toggle('bg-blue-700', tab === 'signup');
+        showLoginBtn.classList.toggle('bg-green-700', tab === 'login');
+      }
+    }
+    if(showSignupBtn) showSignupBtn.onclick = () => showAuthTab('signup');
+    if(showLoginBtn) showLoginBtn.onclick = () => showAuthTab('login');
+    if(gotoLogin) gotoLogin.onclick = () => showAuthTab('login');
+    if(gotoSignup) gotoSignup.onclick = () => showAuthTab('signup');
+    if(gotoReset) gotoReset.onclick = () => showAuthTab('reset');
+    if(gotoLogin2) gotoLogin2.onclick = () => showAuthTab('login');
+    showAuthTab('signup');
+    signupForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const email = document.getElementById('signup-email').value.trim();
+      const password = document.getElementById('signup-password').value;
+      const errorDiv = document.getElementById('signup-error');
+      errorDiv.textContent = '';
+      if(!email || !password) {
+        errorDiv.textContent = 'Please enter email & password.';
+        return;
+      }
+      try {
+        const cred = await auth.createUserWithEmailAndPassword(email, password);
+        let username = cred.user.displayName || email.split('@')[0] || 'Anonymous';
+        await cred.user.updateProfile({displayName: username});
+        await db.ref('users/' + cred.user.uid).set({ username: username, rating: 0, streak: 0, puzzles: {}, reports: {}, online: false });
+        await cred.user.sendEmailVerification();
+        verifyEmailNotice.classList.remove('hidden');
+        signupForm.classList.add('hidden');
+        errorDiv.textContent = '';
+      } catch(err) {
+        errorDiv.textContent = err.message.replace('Firebase:', '').replace(/\(auth.*\)/, '');
+      }
+    });
+    if(resendVerificationBtn) {
+      resendVerificationBtn.onclick = async function() {
+        if(auth.currentUser) {
+          try {
+            await auth.currentUser.sendEmailVerification();
+            resendVerificationBtn.textContent = "Sent!";
+            setTimeout(()=>{resendVerificationBtn.textContent = "Resend Verification Email";}, 3000);
+          } catch (err) {
+            resendVerificationBtn.textContent = "Error!";
+          }
+        }
+      };
+    }
+    loginForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errorDiv = document.getElementById('login-error');
+      errorDiv.textContent = '';
+      try {
+        const cred = await auth.signInWithEmailAndPassword(email, password);
+        if(cred.user && !cred.user.emailVerified) {
+          errorDiv.textContent = '';
+          loginForm.classList.add('hidden');
+          verifyEmailNotice.classList.remove('hidden');
+          await auth.signOut();
+          return;
+        }
+      } catch(err) {
+        errorDiv.textContent = err.message.replace('Firebase:', '').replace(/\(auth.*\)/, '');
+      }
+    });
+    resetForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const email = document.getElementById('reset-email').value.trim();
+      const errorDiv = document.getElementById('reset-error');
+      const successDiv = document.getElementById('reset-success');
+      errorDiv.textContent = '';
+      successDiv.textContent = '';
+      if(!email) {
+        errorDiv.textContent = 'Please enter your email.';
+        return;
+      }
+      try {
+        await auth.sendPasswordResetEmail(email);
+        successDiv.textContent = 'A reset link has been sent to your email.';
+      } catch(err) {
+        errorDiv.textContent = err.message.replace('Firebase:', '').replace(/\(auth.*\)/, '');
+      }
+    });
+    function signIn() {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      auth.signInWithPopup(provider);
+    }
+    function signOut() {
+      db.ref('users/' + auth.currentUser?.uid + '/online').set(false);
+      auth.signOut();
+    }
+    // ==== USER SESSION ====
+    let currentUser = null;
+    let userData = null;
+    auth.onAuthStateChanged(async user => {
+      if (user) {
+        if (user.providerData[0].providerId === 'password' && !user.emailVerified) {
+          await auth.signOut();
+          showAuthTab('login');
+          if (verifyEmailNotice) verifyEmailNotice.classList.remove('hidden');
+          return;
+        }
+        currentUser = user;
+        await loadUserData();
+        db.ref('users/' + user.uid + '/online').set(true);
+        authScreen.style.display = 'none';
+        app.classList.remove('hidden');
+        showScreen('home');
+        listenLeaderboard();
+        listenNotifications();
+        window.addEventListener("beforeunload", ()=>db.ref('users/' + user.uid + '/online').set(false));
+      } else {
+        db.ref('users/' + currentUser?.uid + '/online').set(false);
+        currentUser = null;
+        userData = null;
+        app.classList.add('hidden');
+        authScreen.style.display = 'flex';
+        showAuthTab('signup');
+      }
+    });
+    async function loadUserData() {
+      if (!currentUser) return;
+      const snapshot = await db.ref('users/' + currentUser.uid).get();
+      if (snapshot.exists()) {
+        userData = snapshot.val();
+      } else {
+        userData = { username: currentUser.displayName || 'Anonymous', rating: 0, streak: 0, puzzles: {}, reports: {}, online: false };
+        await db.ref('users/' + currentUser.uid).set(userData);
+      }
+      usernameEl.textContent = userData.username;
+      ratingEl.textContent = userData.rating || 0;
+    }
+    // ==== NAVIGATION ====
+    function showScreen(name) {
+      for (const key in screens) screens[key].classList.toggle('hidden', key !== name);
+      for (const key in navButtons) navButtons[key].classList.toggle('active', key === name);
+      if (name === 'leaderboard') renderLeaderboard();
+      if (name === 'notif') renderNotifications();
+      if (name === 'puzzle') renderPuzzleEditor();
+    }
+    // ==== PUZZLE EDITOR LOGIC ====
+    let editorPieces = [ 'wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP' ];
+    let editorBoardState = Array(8).fill().map(()=>Array(8).fill(''));
+    let editorDraggingPiece = null;
+    let editorDraggingFrom = null;
+    let editorFEN = '';
+    let editorPGN = '';
+    function renderPuzzleEditor() {
+      // Board
+      editorBoard.innerHTML = '';
+      for (let r=0; r<8; r++) for(let c=0; c<8; c++) {
+        const sq = document.createElement('div');
+        sq.className = `square ${(r+c)%2==0?'light':'dark'}`;
+        sq.dataset.row = r; sq.dataset.col = c;
+        if(editorBoardState[r][c]) {
+          const img = document.createElement('img');
+          img.src = `/pieces/${editorBoardState[r][c]}.svg`;
+          img.className = 'piece';
+          img.draggable = true;
+          img.dataset.piece = editorBoardState[r][c];
+          img.addEventListener('dragstart', e=>{
+            editorDraggingPiece = editorBoardState[r][c];
+            editorDraggingFrom = {row:r,col:c};
+            img.classList.add('dragging');
+          });
+          img.addEventListener('dragend', e=>{
+            editorDraggingPiece = null;
+            img.classList.remove('dragging');
+          });
+          sq.appendChild(img);
+        }
+        sq.addEventListener('dragover',e=>e.preventDefault());
+        sq.addEventListener('drop',e=>{
+          if(editorDraggingPiece) {
+            editorBoardState[r][c] = editorDraggingPiece;
+            if(editorDraggingFrom) editorBoardState[editorDraggingFrom.row][editorDraggingFrom.col]='';
+            editorDraggingPiece=null;editorDraggingFrom=null;
+            renderPuzzleEditor();
+            updateEditorFENPGN();
+          }
+        });
+        sq.onclick = ()=>{
+          if(editorBoardState[r][c]) { editorBoardState[r][c]=''; renderPuzzleEditor(); updateEditorFENPGN(); }
+        };
+        editorBoard.appendChild(sq);
+      }
+      // Piece list
+      pieceList.innerHTML='';
+      editorPieces.forEach(pc=>{
+        const img=document.createElement('img');
+        img.src=`/pieces/${pc}.svg`;
+        img.className='piece-list-img';
+        img.draggable=true;
+        img.addEventListener('dragstart',e=>{
+          editorDraggingPiece=pc;
+          editorDraggingFrom=null;
+        });
+        img.addEventListener('dragend',e=>{
+          editorDraggingPiece=null;
+        });
+        pieceList.appendChild(img);
+      });
+    }
+    // PGN Input Sync
+    pgnInput.oninput = ()=>{
+      try{
+        let chess=new Chess();
+        chess.load_pgn(pgnInput.value);
+        editorFEN=chess.fen();
+        // Sync board
+        let arr=editorFEN.split(' ')[0].split('/');
+        for(let r=0;r<8;r++){
+          let row=[],str=arr[r];
+          let ci=0;
+          for(let i=0;i<str.length;i++){
+            if('12345678'.includes(str[i])){ci+=parseInt(str[i]);row.push(...Array(parseInt(str[i])).fill(''));}
+            else{
+              let p=str[i];
+              let piece='';
+              if(p==='K')piece='wK';
+              else if(p==='Q')piece='wQ';
+              else if(p==='R')piece='wR';
+              else if(p==='B')piece='wB';
+              else if(p==='N')piece='wN';
+              else if(p==='P')piece='wP';
+              else if(p==='k')piece='bK';
+              else if(p==='q')piece='bQ';
+              else if(p==='r')piece='bR';
+              else if(p==='b')piece='bB';
+              else if(p==='n')piece='bN';
+              else if(p==='p')piece='bP';
+              row.push(piece);
+              ci++;
+            }
+          }
+          editorBoardState[r]=row;
+        }
+        renderPuzzleEditor();
+      }catch{}
+    };
+    function updateEditorFENPGN() {
+      // Build FEN from editorBoardState
+      let fen='';
+      for(let r=0;r<8;r++){
+        let row='',empty=0;
+        for(let c=0;c<8;c++){
+          let p=editorBoardState[r][c];
+          if(!p)empty++;
+          else{
+            if(empty)row+=empty;
+            if(p[0]=='w'){
+              if(p[1]=='K')row+='K';
+              if(p[1]=='Q')row+='Q';
+              if(p[1]=='R')row+='R';
+              if(p[1]=='B')row+='B';
+              if(p[1]=='N')row+='N';
+              if(p[1]=='P')row+='P';
+            }else{
+              if(p[1]=='K')row+='k';
+              if(p[1]=='Q')row+='q';
+              if(p[1]=='R')row+='r';
+              if(p[1]=='B')row+='b';
+              if(p[1]=='N')row+='n';
+              if(p[1]=='P')row+='p';
+            }
+            empty=0;
+          }
+        }
+        if(empty)row+=empty;
+        fen+=(r>0?'/':'')+row;
+      }
+      fen+=' w - - 0 1';
+      editorFEN=fen;
+      editorPGN=fen; // For demo, set PGN to FEN
+      pgnInput.value=fen;
+    }
+    // Submit Puzzle
+    submitPuzzleBtn.onclick = async ()=>{
+      if(!currentUser) return alert('Login first!');
+      let fen = editorFEN;
+      let pgn = pgnInput.value;
+      let creator = userData.username;
+      let puzzleId = db.ref('puzzles').push().key;
+      let puzzle = { id: puzzleId, fen: fen, pgn: pgn, creator: creator, solution: [], reports: [] };
+      await db.ref('puzzles/'+puzzleId).set(puzzle);
+      editorStatus.textContent = 'Puzzle submitted!';
+      setTimeout(()=>{editorStatus.textContent='';},2000);
+      renderPuzzleEditor();
+    };
+    renderPuzzleEditor();
+    // ==== GAME LOGIC ====
+    let currentPuzzle = null;
+    let chessGame = null;
+    let gameTimer = null;
+    let timerValue = 0;
+    let streak = 0;
+    let rating = 0;
+    solvePuzzleBtn.onclick = async ()=>{
+      // Load random puzzle
+      let snap = await db.ref('puzzles').get();
+      let puzzles = [];
+      snap.forEach(s=>{puzzles.push(s.val());});
+      if(!puzzles.length){alert('No puzzles!');return;}
+      let idx = Math.floor(Math.random()*puzzles.length);
+      currentPuzzle = puzzles[idx];
+      chessGame = new Chess(currentPuzzle.fen);
+      showScreen('game');
+      timerValue=0;
+      gameBoardRender();
+      puzzleCreatorEl.textContent = currentPuzzle.creator;
+      startGameTimer();
+      updateRatingBar();
+    };
+    function gameBoardRender() {
+      gameBoard.innerHTML='';
+      let arr=chessGame.fen().split(' ')[0].split('/');
+      for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+        const sq=document.createElement('div');
+        sq.className=`square ${(r+c)%2==0?'light':'dark'}`;
+        sq.dataset.row=r;sq.dataset.col=c;
+        let str=arr[r];
+        let ci=0;
+        for(let i=0;i<str.length;i++){
+          if('12345678'.includes(str[i]))ci+=parseInt(str[i]);
+          else{
+            let p=str[i];
+            let piece='';
+            if(p==='K')piece='wK';
+            else if(p==='Q')piece='wQ';
+            else if(p==='R')piece='wR';
+            else if(p==='B')piece='wB';
+            else if(p==='N')piece='wN';
+            else if(p==='P')piece='wP';
+            else if(p==='k')piece='bK';
+            else if(p==='q')piece='bQ';
+            else if(p==='r')piece='bR';
+            else if(p==='b')piece='bB';
+            else if(p==='n')piece='bN';
+            else if(p==='p')piece='bP';
+            if(piece){
+              let img=document.createElement('img');
+              img.src=`/pieces/${piece}.svg`;
+              img.className='piece';
+              sq.appendChild(img);
+            }
+            ci++;
+          }
+        }
+        gameBoard.appendChild(sq);
+      }
+    }
+    // Rating Bar
+    function updateRatingBar() {
+      let percent = Math.min(100, rating % 100);
+      ratingBar.style.width = percent + '%';
+      ratingCount.textContent = rating;
+      streakCount.textContent = streak;
+    }
+    // Timer
+    function startGameTimer() {
+      timerValue=0;
+      timerCount.textContent=timerValue;
+      clearInterval(gameTimer);
+      gameTimer = setInterval(()=>{
+        timerValue++;
+        timerCount.textContent=timerValue;
+      },1000);
+    }
+    // Solution Animation
+    solutionBtn.onclick = ()=>{
+      // For demo: animate some moves (not real solution)
+      let moves = ['e2e4','e7e5','g1f3','b8c6'];
+      let i=0;
+      function anim() {
+        if(i>=moves.length) return;
+        chessGame.move(moves[i]);
+        gameBoardRender();
+        i++;
+        setTimeout(anim,700);
+      }
+      anim();
+    };
+    // Skip
+    skipBtn.onclick = ()=>{
+      rating=Math.max(0,rating-10);
+      streak=0;
+      updateRatingBar();
+      showScreen('home');
+    };
+    // Report
+    reportBtn.onclick = ()=>{
+      reportModal.classList.add('active');
+    };
+    closeReportBtn.onclick = ()=>reportModal.classList.remove('active');
+    submitReportBtn.onclick = async ()=>{
+      let checked = Array.from(reportCheckboxes.querySelectorAll('input:checked')).map(x=>x.value);
+      if(!checked.length) return;
+      let report = { puzzleId: currentPuzzle.id, reporter: userData.username, issues: checked };
+      await db.ref('reports').push().set(report);
+      reportModal.classList.remove('active');
+      alert('Report submitted!');
+    };
+
+    // ==== LEADERBOARD LOGIC ====
+    function listenLeaderboard() {
+      db.ref('users').on('value', snap=>{
+        let arr=[];
+        snap.forEach(s=>{
+          arr.push({ username:s.val().username, rating:s.val().rating||0 });
+        });
+        arr.sort((a,b)=>b.rating-a.rating);
+        leaderboardList.innerHTML='';
+        for(let i=0;i<Math.min(arr.length, 20);i++){
+          let d=document.createElement('div');
+          d.className='lead-box';
+          d.innerHTML=`<span class="lead-name">${i+1}. ${arr[i].username}</span>
+          <span class="lead-rating">${arr[i].rating}</span>`;
+          leaderboardList.appendChild(d);
+        }
+      });
+    }
+    function renderLeaderboard() {
+      // Already handled by listenLeaderboard
+    }
+    // ==== NOTIFICATION LOGIC ====
+    function listenNotifications() {
+      db.ref('reports').on('value', snap=>{
+        let arr=[];
+        snap.forEach(s=>arr.push(s.val()));
+        notifList.innerHTML='';
+        arr.forEach((rep,i)=>{
+          let d=document.createElement('div');
+          d.className='lead-box';
+          d.innerHTML=`<span>${rep.reporter} reported puzzle ${rep.puzzleId} (${rep.issues.join(', ')})</span>
+          <button class="modal-btn" onclick="openNotifModal('${rep.puzzleId}')">Review</button>`;
+          notifList.appendChild(d);
+        });
+      });
+    }
+    function renderNotifications() {
+      // Already handled by listenNotifications
+    }
+    // Notification modal
+    window.openNotifModal = async function(puzzleId) {
+      notifModal.classList.add('active');
+      let snap = await db.ref('puzzles/'+puzzleId).get();
+      let puzzle = snap.val();
+      // Board
+      notifBoard.innerHTML='';
+      let arr=puzzle.fen.split(' ')[0].split('/');
+      for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+        const sq=document.createElement('div');
+        sq.className=`square ${(r+c)%2==0?'light':'dark'}`;
+        let str=arr[r];
+        let ci=0;
+        for(let i=0;i<str.length;i++){
+          if('12345678'.includes(str[i]))ci+=parseInt(str[i]);
+          else{
+            let p=str[i];
+            let piece='';
+            if(p==='K')piece='wK';
+            else if(p==='Q')piece='wQ';
+            else if(p==='R')piece='wR';
+            else if(p==='B')piece='wB';
+            else if(p==='N')piece='wN';
+            else if(p==='P')piece='wP';
+            else if(p==='k')piece='bK';
+            else if(p==='q')piece='bQ';
+            else if(p==='r')piece='bR';
+            else if(p==='b')piece='bB';
+            else if(p==='n')piece='bN';
+            else if(p==='p')piece='bP';
+            if(piece){
+              let img=document.createElement('img');
+              img.src=`/pieces/${piece}.svg`;
+              img.className='piece';
+              sq.appendChild(img);
+            }
+            ci++;
+          }
+        }
+        notifBoard.appendChild(sq);
+      }
+      notifDeleteBtn.onclick=async()=>{
+        await db.ref('puzzles/'+puzzleId).remove();
+        notifModal.classList.remove('active');
+      }
+      notifIgnoreBtn.onclick=()=>notifModal.classList.remove('active');
+    }
+    notifPrevBtn.onclick=()=>{};notifNextBtn.onclick=()=>{};
+    // Modal close
+    notifIgnoreBtn.onclick=()=>notifModal.classList.remove('active');
+    // ==== INITIALIZATION ====
+    showScreen('home');
+  </script>
+</body>
+</html>
